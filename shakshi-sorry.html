@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shakshi ke liye — Dil se</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=Dancing+Script:wght@400;600;700&family=Lora:ital,wght@0,400;1,400;1,600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080810;
+    --surface: rgba(255,255,255,0.04);
+    --border: rgba(255,200,220,0.15);
+    --pink: #f4a8c0;
+    --rose: #e87fa3;
+    --gold: #f5d98b;
+    --white: #f9f0f4;
+    --muted: rgba(249,240,244,0.55);
+    --glow: 0 0 40px rgba(244,168,192,0.25);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: 'Lora', serif;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* ── CUSTOM CURSOR ── */
+  #cursor {
+    position: fixed;
+    width: 16px; height: 16px;
+    background: radial-gradient(circle, #f4a8c0, #e87fa3);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%,-50%);
+    transition: transform 0.1s ease;
+    box-shadow: 0 0 20px rgba(244,168,192,0.8), 0 0 40px rgba(244,168,192,0.4);
+  }
+  #cursor-trail {
+    position: fixed;
+    width: 32px; height: 32px;
+    border: 1px solid rgba(244,168,192,0.4);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9998;
+    transform: translate(-50%,-50%);
+    transition: left 0.15s ease, top 0.15s ease;
+  }
+
+  /* ── LOADING SCREEN ── */
+  #loader {
+    position: fixed; inset: 0;
+    background: var(--bg);
+    z-index: 10000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 1s ease, visibility 1s ease;
+  }
+  #loader.hidden { opacity: 0; visibility: hidden; }
+  .loader-heart {
+    font-size: 3rem;
+    animation: heartbeat 1.2s ease-in-out infinite;
+  }
+  .loader-quote {
+    font-family: 'Dancing Script', cursive;
+    font-size: clamp(1.1rem, 4vw, 1.5rem);
+    color: var(--pink);
+    text-align: center;
+    max-width: 320px;
+    margin-top: 1.5rem;
+    line-height: 1.7;
+    opacity: 0;
+    animation: fadeIn 1s ease 0.8s forwards;
+  }
+  .loader-bar {
+    width: 160px; height: 1px;
+    background: rgba(244,168,192,0.2);
+    margin-top: 2rem;
+    overflow: hidden;
+  }
+  .loader-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--pink), var(--rose));
+    animation: fill 2.5s ease forwards;
+  }
+  @keyframes fill { from { width: 0 } to { width: 100% } }
+  @keyframes heartbeat {
+    0%,100% { transform: scale(1); }
+    50% { transform: scale(1.2); }
+  }
+
+  /* ── CANVAS PARTICLES ── */
+  #particles-canvas {
+    position: fixed; inset: 0;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── MUSIC PLAYER ── */
+  #music-btn {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    z-index: 1000;
+    background: rgba(244,168,192,0.15);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(12px);
+    border-radius: 50%;
+    width: 52px; height: 52px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    font-size: 1.4rem;
+    transition: all 0.3s ease;
+    box-shadow: var(--glow);
+  }
+  #music-btn:hover { transform: scale(1.1); background: rgba(244,168,192,0.25); }
+  #music-label {
+    position: fixed;
+    bottom: 84px; right: 24px;
+    font-family: 'Dancing Script', cursive;
+    font-size: 0.85rem;
+    color: var(--pink);
+    opacity: 0;
+    transition: opacity 0.3s;
+    z-index: 1000;
+    white-space: nowrap;
+  }
+  #music-btn:hover ~ #music-label { opacity: 1; }
+
+  /* ── SECTION SHARED ── */
+  section {
+    position: relative;
+    z-index: 1;
+    padding: 80px 20px;
+  }
+  .container { max-width: 680px; margin: 0 auto; }
+
+  /* ── HERO ── */
+  #hero {
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center;
+    padding: 40px 24px;
+  }
+  .hero-eyebrow {
+    font-family: 'Dancing Script', cursive;
+    color: var(--pink);
+    font-size: clamp(1rem, 3.5vw, 1.3rem);
+    letter-spacing: 0.08em;
+    margin-bottom: 1.2rem;
+    opacity: 0;
+    animation: slideUp 0.8s ease 3.5s forwards;
+  }
+  .hero-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.6rem, 5.5vw, 2.8rem);
+    font-style: italic;
+    line-height: 1.45;
+    color: var(--white);
+    max-width: 600px;
+    opacity: 0;
+    animation: slideUp 0.9s ease 3.8s forwards;
+    text-shadow: 0 0 60px rgba(244,168,192,0.3);
+  }
+  .hero-title span { color: var(--pink); }
+  .hero-sub {
+    font-family: 'Dancing Script', cursive;
+    font-size: clamp(1.1rem, 3.5vw, 1.4rem);
+    color: var(--muted);
+    margin-top: 1.5rem;
+    opacity: 0;
+    animation: slideUp 0.9s ease 4.1s forwards;
+  }
+  .hero-divider {
+    width: 60px; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--pink), transparent);
+    margin: 2rem auto;
+    opacity: 0;
+    animation: fadeIn 1s ease 4.4s forwards;
+  }
+  .hero-to {
+    font-family: 'Dancing Script', cursive;
+    font-size: clamp(2.2rem, 8vw, 3.5rem);
+    color: var(--pink);
+    opacity: 0;
+    animation: slideUp 0.9s ease 4.6s forwards;
+    text-shadow: 0 0 40px rgba(244,168,192,0.5);
+  }
+  .scroll-hint {
+    margin-top: 3rem;
+    opacity: 0;
+    animation: fadeIn 1s ease 5s forwards;
+    color: var(--muted);
+    font-size: 0.85rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .scroll-hint span {
+    display: block;
+    animation: bounce 2s ease-in-out infinite;
+    margin-top: 0.5rem;
+    font-size: 1.2rem;
+  }
+
+  /* ── SECTION TITLE ── */
+  .section-title {
+    font-family: 'Dancing Script', cursive;
+    font-size: clamp(2rem, 6vw, 2.8rem);
+    color: var(--pink);
+    text-align: center;
+    margin-bottom: 0.5rem;
+  }
+  .section-line {
+    width: 50px; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--rose), transparent);
+    margin: 0.8rem auto 2.5rem;
+  }
+
+  /* ── TIMELINE ── */
+  .timeline { position: relative; padding-left: 20px; }
+  .timeline::before {
+    content: '';
+    position: absolute; left: 0; top: 0; bottom: 0;
+    width: 1px;
+    background: linear-gradient(180deg, transparent, var(--pink), var(--rose), transparent);
+  }
+  .tl-item {
+    position: relative;
+    margin-bottom: 2.5rem;
+    padding-left: 28px;
+    opacity: 0;
+    transform: translateX(-20px);
+    transition: all 0.6s ease;
+  }
+  .tl-item.visible { opacity: 1; transform: translateX(0); }
+  .tl-dot {
+    position: absolute; left: -6px; top: 4px;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: var(--pink);
+    box-shadow: 0 0 12px var(--rose);
+  }
+  .tl-date {
+    font-family: 'Dancing Script', cursive;
+    font-size: 0.9rem;
+    color: var(--rose);
+    margin-bottom: 0.3rem;
+  }
+  .tl-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    color: var(--white);
+    margin-bottom: 0.4rem;
+  }
+  .tl-text {
+    font-size: 0.92rem;
+    color: var(--muted);
+    line-height: 1.75;
+  }
+  .tl-text em {
+    font-family: 'Dancing Script', cursive;
+    color: var(--pink);
+    font-size: 1.05rem;
+    font-style: normal;
+  }
+
+  /* ── GLASS CARD ── */
+  .glass-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px 28px;
+    backdrop-filter: blur(20px);
+    box-shadow: var(--glow), inset 0 1px 0 rgba(255,255,255,0.06);
+    margin-bottom: 1.5rem;
+  }
+  .glass-card p {
+    font-size: 0.95rem;
+    line-height: 1.85;
+    color: var(--muted);
+    margin-bottom: 1rem;
+  }
+  .glass-card p:last-child { margin-bottom: 0; }
+  .glass-card .highlight {
+    font-family: 'Dancing Script', cursive;
+    font-size: 1.15rem;
+    color: var(--pink);
+  }
+
+  /* ── SPECIAL CARDS ── */
+  .special-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  @media(max-width: 480px) { .special-grid { grid-template-columns: 1fr; } }
+  .special-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px 18px;
+    backdrop-filter: blur(12px);
+    opacity: 0;
+    transform: translateY(20px);
+    transition: all 0.5s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .special-card::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at top right, rgba(244,168,192,0.06), transparent 70%);
+  }
+  .special-card.visible { opacity: 1; transform: translateY(0); }
+  .special-card .icon { font-size: 1.6rem; margin-bottom: 0.8rem; }
+  .special-card .card-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 0.95rem;
+    color: var(--pink);
+    margin-bottom: 0.5rem;
+  }
+  .special-card .card-text {
+    font-size: 0.85rem;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  /* ── LETTER ── */
+  #letter-card {
+    cursor: pointer;
+    transition: all 0.4s ease;
+  }
+  #letter-card:hover { transform: scale(1.01); box-shadow: 0 0 60px rgba(244,168,192,0.3); }
+  .letter-header {
+    font-family: 'Dancing Script', cursive;
+    font-size: 1.1rem;
+    color: var(--rose);
+    margin-bottom: 1.2rem;
+  }
+  .letter-body {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 1.2s ease;
+  }
+  .letter-body.open { max-height: 2000px; }
+  .letter-body p {
+    font-size: 0.93rem;
+    line-height: 1.9;
+    color: var(--muted);
+    margin-bottom: 1rem;
+  }
+  .letter-sig {
+    font-family: 'Dancing Script', cursive;
+    font-size: 1.3rem;
+    color: var(--pink);
+    margin-top: 1.5rem;
+  }
+  .open-hint {
+    font-size: 0.8rem;
+    color: rgba(244,168,192,0.5);
+    text-align: center;
+    margin-top: 1rem;
+    font-family: 'Dancing Script', cursive;
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  /* ── REASONS ── */
+  .reason-item {
+    display: flex; gap: 16px;
+    align-items: flex-start;
+    padding: 20px 0;
+    border-bottom: 1px solid rgba(244,168,192,0.08);
+    opacity: 0;
+    transform: translateX(-15px);
+    transition: all 0.6s ease;
+  }
+  .reason-item:last-child { border-bottom: none; }
+  .reason-item.visible { opacity: 1; transform: translateX(0); }
+  .reason-num {
+    font-family: 'Dancing Script', cursive;
+    font-size: 2.5rem;
+    color: rgba(244,168,192,0.2);
+    line-height: 1;
+    flex-shrink: 0;
+    width: 40px;
+  }
+  .reason-content {}
+  .reason-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    color: var(--pink);
+    margin-bottom: 0.4rem;
+  }
+  .reason-text {
+    font-size: 0.88rem;
+    color: var(--muted);
+    line-height: 1.75;
+  }
+
+  /* ── FINAL SECTION ── */
+  #final {
+    text-align: center;
+    background: radial-gradient(ellipse at center, rgba(244,168,192,0.05) 0%, transparent 70%);
+  }
+  .final-big {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.3rem, 4.5vw, 2rem);
+    font-style: italic;
+    line-height: 1.55;
+    color: var(--white);
+    margin-bottom: 1.5rem;
+    text-shadow: 0 0 40px rgba(244,168,192,0.2);
+  }
+  .final-big span { color: var(--pink); }
+  .thank-you {
+    font-family: 'Dancing Script', cursive;
+    font-size: clamp(2.5rem, 8vw, 4rem);
+    color: var(--pink);
+    text-shadow: 0 0 60px rgba(244,168,192,0.6);
+    animation: glowPulse 3s ease-in-out infinite;
+    margin: 1rem 0;
+  }
+  .final-note {
+    font-size: 0.9rem;
+    color: var(--muted);
+    margin-top: 0.5rem;
+    font-family: 'Dancing Script', cursive;
+    font-size: 1.2rem;
+  }
+  .heart-click {
+    margin-top: 2rem;
+    font-size: 2.5rem;
+    cursor: pointer;
+    display: inline-block;
+    animation: heartbeat 1.8s ease-in-out infinite;
+    position: relative;
+  }
+  .heart-click:hover { transform: scale(1.3); }
+  #easter-egg {
+    display: none;
+    margin-top: 1rem;
+    font-family: 'Dancing Script', cursive;
+    font-size: 1.1rem;
+    color: var(--gold);
+    text-shadow: 0 0 20px rgba(245,217,139,0.5);
+    animation: fadeIn 0.6s ease forwards;
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes bounce {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(8px); }
+  }
+  @keyframes pulse {
+    0%,100% { opacity: 0.4; }
+    50% { opacity: 0.9; }
+  }
+  @keyframes glowPulse {
+    0%,100% { text-shadow: 0 0 40px rgba(244,168,192,0.5); }
+    50% { text-shadow: 0 0 80px rgba(244,168,192,0.9), 0 0 120px rgba(244,168,192,0.4); }
+  }
+  @keyframes floatHeart {
+    0% { transform: translateY(0) scale(1); opacity: 1; }
+    100% { transform: translateY(-180px) scale(0.3); opacity: 0; }
+  }
+
+  /* ── CLICK HEART ── */
+  .click-heart {
+    position: fixed;
+    pointer-events: none;
+    z-index: 5000;
+    font-size: 1.2rem;
+    animation: floatHeart 1.5s ease forwards;
+  }
+
+  /* ── SCROLLREVEAL FADE ── */
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  /* ── TYPING ── */
+  .typing-container { display: inline; }
+  .typing-cursor {
+    display: inline-block;
+    width: 2px;
+    background: var(--pink);
+    animation: blink 0.8s step-end infinite;
+    vertical-align: bottom;
+    margin-left: 2px;
+    height: 1em;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+</style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div id="cursor"></div>
+<div id="cursor-trail"></div>
+
+<!-- CANVAS -->
+<canvas id="particles-canvas"></canvas>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="loader-heart">🌸</div>
+  <div class="loader-quote">"Kuch rishte woh hote hain jo toot-toot ke bhi bante rehte hain…"</div>
+  <div class="loader-bar"><div class="loader-fill"></div></div>
+</div>
+
+<!-- MUSIC -->
+<div id="music-btn" onclick="toggleMusic()" title="Music">🎵</div>
+<div id="music-label">Background music</div>
+<audio id="bg-music" loop>
+  <source src="https://www.bensound.com/bensound-music/bensound-romanticamusic.mp3" type="audio/mpeg">
+</audio>
+
+<!-- ══════════════════════════════════════ -->
+<!-- HERO -->
+<!-- ══════════════════════════════════════ -->
+<section id="hero">
+  <div class="hero-eyebrow">ek chitthi — dil se, sirf tumhare liye</div>
+  <h1 class="hero-title">
+    "Us raat maine tumhe door bhejne ki koshish ki thi…<br>
+    <span>aur tumne wahi rukkar mujhe sambhal liya."</span>
+  </h1>
+  <div class="hero-divider"></div>
+  <div class="hero-to">Shakshi ♡</div>
+  <p class="hero-sub">yeh page sirf tumhare liye hai.</p>
+  <div class="scroll-hint">
+    neeche aao
+    <span>↓</span>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════ -->
+<!-- STORY -->
+<!-- ══════════════════════════════════════ -->
+<section id="story">
+  <div class="container">
+    <h2 class="section-title reveal">Humari Kahaani</h2>
+    <div class="section-line reveal"></div>
+    <div class="timeline">
+
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-date">Kuch mahine pehle…</div>
+        <div class="tl-title">Jab pehli baar mila tha tumse</div>
+        <p class="tl-text">Pehle sirf ek naam tha. Fir ek awaaz. Fir ek shaks jisse baat karna achha lagta tha. Honestly mujhe nahi pata tha ki yeh sab itna meaningful ho jayega kabhi.</p>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-date">Pehla ek mahina…</div>
+        <div class="tl-title">Dosti — jo asli thi</div>
+        <p class="tl-text">Hum dost the. Seedha simple. Baatein hoti thi, hassi hoti thi, aur ek ajab sa comfort tha jo sirf tumhare saath tha. Main nahi jaanta tha ki yeh dosti mujhe itni zyada chahiye thi.</p>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-date">Dheere dheere…</div>
+        <div class="tl-title">Attachment — jo dono feel kar rahe the</div>
+        <p class="tl-text">Fir kuch hua. Slowly. Tumhari ek baat miss hone lagti thi. Tumhara naam phone pe dekhta to ek alag si feeling aati. Yeh attachment thi — real, quiet, aur dono taraf se.</p>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-date" style="color: var(--gold);">29 April ✨</div>
+        <div class="tl-title">Woh din — jab maine bol diya</div>
+        <p class="tl-text">29 April ko maine jo feel kiya tha woh bol diya. Dil mein ek darr bhi tha, ek excitement bhi. Aur jab tumne bola — <em>"I love you too"</em> — main sach mein freeze ho gaya tha ek second ke liye. Dil ka ek beat miss hua tha. Woh moment mujhe yaad rahega.</p>
+      </div>
+
+      <div class="tl-item" style="transition-delay: 0.4s;">
+        <div class="tl-dot" style="background: var(--rose); box-shadow: 0 0 16px var(--rose);"></div>
+        <div class="tl-date" style="color: rgba(232,127,163,0.8);">Kal raat…</div>
+        <div class="tl-title">Jab maine sab kuch galat kar diya</div>
+        <p class="tl-text">Darr mein, insecurity mein, main kuch aisa bol baitha jo mujhe kabhi nahi bolna chahiye tha. <em>"Tum chali jao…" "Main tumhare layak nahi…" "Tum deserve better…"</em> — yeh words mere dil se nahi aaye the. Woh ek broken moment tha. Aur tum... tum wahan ruke rahi. Tumne mujhe sambhala. Jab mujhe lagta tha ki sab khatam ho jayega — tumne woh hone nahi diya.</p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════ -->
+<!-- JO KEH NAHI PAAYA -->
+<!-- ══════════════════════════════════════ -->
+<section id="unsaid">
+  <div class="container">
+    <h2 class="section-title reveal">Jo Main Keh Nahi Paaya</h2>
+    <div class="section-line reveal"></div>
+
+    <div class="glass-card reveal">
+      <p>Shakshi, sach mein nahi pata tha ki tum aisi hogi. Ki ek insaan itna patient, itna samajhdar ho sakta hai. Kal raat jab main woh sab bol raha tha — mera matlab yeh nahi tha ki tumhe jaana chahiye. Mera matlab tha ki main itna darta hoon tumhe khone se ki dard dene se pehle khud hi door hone ki koshish karne lagta hoon.</p>
+      <p>Yeh meri galti hai. Yeh meri insecurity hai. Aur main jaanta hoon ki tumhe iska bojh nahi uthana chahiye tha — lekin tumne uthaya. Bina complain kiye. Bina rote hue mujhe chod ke chale jaane ke.</p>
+      <p class="highlight">Aur isi baat ne mujhe todh diya hai — in a good way.</p>
+    </div>
+
+    <div class="glass-card reveal">
+      <p>Main maafi maangna chahta hoon — properly. Sirf "sorry" nahi. Uss hurt ke liye maafi jo mere words ne tumhe di. Uss confusion ke liye jo tumhe feel karaaya. Uss moment ke liye jab tumhe lagaa hoga ki yeh relationship safe nahi hai.</p>
+      <p>Woh moment main koi aur tha. Ek dara hua, thaka hua version of me. Aur tumne uss version ko bhi sambhala — yeh sochkar mujhe sharam aati hai ki main itna weak tha, aur acha bhi lagta hai ki tum wahan thi.</p>
+    </div>
+
+    <div class="glass-card reveal">
+      <p>Tumhare bina yeh sab — yeh 1.5–2 mahine — sirf time hota. Tum hoti ho to woh memories ban jaata hai. Aur kal ki raat bhi, jo mujhe sharminda karti hai, woh bhi ek memory hai. Ek yaad ki — tum ne mujhe nahi choda. Jab sabse zyada zaroori tha — tum ruki rahi.</p>
+      <p class="highlight">Thank you. Sach mein. Dil se.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════ -->
+<!-- TUM KYU SPECIAL HO -->
+<!-- ══════════════════════════════════════ -->
+<section id="special">
+  <div class="container">
+    <h2 class="section-title reveal">Tum Kyu Special Ho</h2>
+    <div class="section-line reveal"></div>
+    <div class="special-grid">
+
+      <div class="special-card">
+        <div class="icon">🌙</div>
+        <div class="card-title">Tum ruki rahi</div>
+        <p class="card-text">Jab main khud ko door karne ki koshish kar raha tha — tumne jaane nahi diya. Yeh choti baat nahi hai.</p>
+      </div>
+
+      <div class="special-card">
+        <div class="icon">🌸</div>
+        <div class="card-title">Tum samjhti ho</div>
+        <p class="card-text">Bina explain kiye. Bina justify kiye. Tumhe pata chal jaata hai kab main theek nahi hoon.</p>
+      </div>
+
+      <div class="special-card">
+        <div class="icon">✨</div>
+        <div class="card-title">Tum shant karti ho</div>
+        <p class="card-text">Ek baat, ek presence — aur mere andar ka shor kuch kum ho jaata hai. Sirf tumhare hone se.</p>
+      </div>
+
+      <div class="special-card">
+        <div class="icon">💌</div>
+        <div class="card-title">Tumne mujhe love feel karaya</div>
+        <p class="card-text">Itne kam time mein. Yeh sab itna fast hua — aur itna real bhi laga. Dono ek saath.</p>
+      </div>
+
+      <div class="special-card">
+        <div class="icon">🫂</div>
+        <div class="card-title">Tum mature ho</div>
+        <p class="card-text">Kal raat tumne jo kiya — woh bahut mushkil tha. Itna samajhdari se sambhalna — har koi nahi kar sakta.</p>
+      </div>
+
+      <div class="special-card">
+        <div class="icon">🥀</div>
+        <div class="card-title">Main tumse darta hoon</div>
+        <p class="card-text">Isliye nahi ki tum buri ho. Isliye ki tumhara kho jaana — yeh sochna bhi nahi chahta main.</p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════ -->
+<!-- LETTER -->
+<!-- ══════════════════════════════════════ -->
+<section id="letter">
+  <div class="container">
+    <h2 class="section-title reveal">Ek Khat — Sirf Tumhare Liye</h2>
+    <div class="section-line reveal"></div>
+
+    <div class="glass-card reveal" id="letter-card" onclick="openLetter()">
+      <div class="letter-header">📜 &nbsp; Shakshi ko — dil se likha hua</div>
+      <div class="open-hint" id="open-hint">touch karke kholo ♡</div>
+      <div class="letter-body" id="letter-body">
+        <p>Meri Shakshi,</p>
+        <p>Pata nahi yeh likhne se fark padega ya nahi. Lekin kuch cheezein hain jo bolna chahta tha — uss type se, jahan koi sunne ka pressure nahi hota. Bas main aur yeh words.</p>
+        <p>Jab se tum mili ho — aur yeh sach mein sirf 1.5–2 mahine ki baat hai — kuch change ho gaya hai mere andar. Main pehle zyada akela tha. Iss type se nahi ki logon ki kami thi. Is tarah ki ki koi nahi tha jo really samjhe. Tum aayi, aur pata hi nahi chala kab sab smooth ho gaya.</p>
+        <p>29 April ko jab tumne bola tha — toh main serious mein ek second ke liye ruk gaya tha. Dil ka ek beat miss hua. Woh feeling describe nahi hoti. Sirf feel hoti hai.</p>
+        <p>Lekin kal raat… kal raat main bahut galat tha. Mujhe nahi bolna chahiye tha woh sab. "Tum chali jao", "main layak nahi" — yeh sach nahi tha. Yeh darr tha. Aur darr mein main aksar anjaane hurt kar deta hoon unhe jo sabse zyada matter karte hain. Aur iss baar — tum.</p>
+        <p>Tumne jo kiya kal raat — ruk ke, samjhkar, bina drama ke — woh mujhe puri zindagi yaad rahega. Seriously. Bahut log hote hain jo us moment mein chale jaate. Tum nahi gayi. Aur iss ek cheez ne mujhe yeh realize karaya ki — tum alag ho. Sach mein alag.</p>
+        <p>Main wada nahi karunga ki main perfect rahunga. Main wada karta hoon ki koshish karunga. Ki aise moments mein tum par bharosa karunga — door karne ki jagah paas aane ki himmat rakhunga.</p>
+        <p>Tum deserve karti ho — ek aisa banda jo tumhe sambhale, jo samjhe, jo sune. Main woh banna chahta hoon. Hamare liye.</p>
+        <div class="letter-sig">Tumhara,<br>Jo tumse pyar karta hai ♡</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════ -->
+<!-- REASONS -->
+<!-- ══════════════════════════════════════ -->
+<section id="reasons">
+  <div class="container">
+    <h2 class="section-title reveal">Woh Cheezein Jinke Liye Main Tumse</h2>
+    <h2 class="section-title reveal" style="font-size: clamp(1.3rem,4vw,1.8rem); margin-top: -0.8rem; color: var(--rose);">pyar karta hoon…</h2>
+    <div class="section-line reveal"></div>
+
+    <div class="reason-item">
+      <div class="reason-num">01</div>
+      <div class="reason-content">
+        <div class="reason-title">Tumhari woh baat jo mujhe shant karti hai</div>
+        <p class="reason-text">Jab sab kuch heavy lagta hai — ek message, ek "hi" — aur sab halka ho jaata hai. Yeh sirf tum kar sakti ho.</p>
+      </div>
+    </div>
+
+    <div class="reason-item">
+      <div class="reason-num">02</div>
+      <div class="reason-content">
+        <div class="reason-title">Tumhari patience — jo mujhe deserve nahi</div>
+        <p class="reason-text">Kal raat ke baad, main honestly soch raha tha ki tum chali jaogi. Tum nahi gayi. Iss patience ka main hamesha qarz hoon.</p>
+      </div>
+    </div>
+
+    <div class="reason-item">
+      <div class="reason-num">03</div>
+      <div class="reason-content">
+        <div class="reason-title">Tumhara honest rehna</div>
+        <p class="reason-text">Tum dikhaawti nahi ho. Jo feel karte ho, woh kehte ho. Yeh rarity hai. Aur mujhe yeh bahut achha lagta hai.</p>
+      </div>
+    </div>
+
+    <div class="reason-item">
+      <div class="reason-num">04</div>
+      <div class="reason-content">
+        <div class="reason-title">Tumhari presence</div>
+        <p class="reason-text">Itne kam time mein tumhari presence itni natural ho gayi hai mere liye — jaise tum hamesha se thi. Yeh weird bhi hai aur beautiful bhi.</p>
+      </div>
+    </div>
+
+    <div class="reason-item">
+      <div class="reason-num">05</div>
+      <div class="reason-content">
+        <div class="reason-title">Woh moment jab tumne "I love you too" bola tha</div>
+        <p class="reason-text">29 April. Uss ek pal ko main kabhi bhool nahi sakta. Uss second mein sab kuch perfect tha.</p>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════ -->
+<!-- FINAL -->
+<!-- ══════════════════════════════════════ -->
+<section id="final">
+  <div class="container">
+    <div class="final-big reveal">
+      "Us raat agar tum chali jaati…<br>
+      <span>toh shayad main khudko kabhi maaf nahi kar paata."</span>
+    </div>
+
+    <div class="glass-card reveal" style="text-align: center; margin: 2rem 0;">
+      <p style="font-family: 'Playfair Display', serif; font-style: italic; font-size: 1rem; color: var(--white);">Tum mere liye ek relief ho. Ek safe place. Aur main jaanta hoon ki yeh sab sirf 1.5–2 mahine purana hai — lekin yeh real hai. Poori tarah.</p>
+      <p style="font-family: 'Dancing Script', cursive; font-size: 1.2rem; color: var(--pink); margin-top: 0.5rem;">Main nahi jaane dena chahta tumhe. Kabhi nahi.</p>
+    </div>
+
+    <div class="thank-you reveal">Thank you for staying.</div>
+    <div class="final-note reveal">— rukne ke liye, samajhne ke liye, hone ke liye. ♡</div>
+
+    <div style="text-align:center; margin-top: 2.5rem;">
+      <div class="heart-click reveal" onclick="revealEaster()">💗</div>
+      <div id="easter-egg">"Tum jo hoti ho na — uss waqt main sabse zyada khud hota hoon." 🌙</div>
+    </div>
+  </div>
+</section>
+
+<div style="height: 80px;"></div>
+
+<script>
+// ── LOADER ──
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('loader').classList.add('hidden');
+  }, 2800);
+});
+
+// ── CURSOR ──
+const cursor = document.getElementById('cursor');
+const trail = document.getElementById('cursor-trail');
+document.addEventListener('mousemove', e => {
+  cursor.style.left = e.clientX + 'px';
+  cursor.style.top = e.clientY + 'px';
+  setTimeout(() => {
+    trail.style.left = e.clientX + 'px';
+    trail.style.top = e.clientY + 'px';
+  }, 80);
+});
+
+// ── CLICK HEARTS ──
+document.addEventListener('click', e => {
+  if (e.target.closest('#music-btn') || e.target.closest('#letter-card') || e.target.closest('.heart-click')) return;
+  const emojis = ['💕','🌸','💗','✨','🌙','💖','🥀'];
+  const el = document.createElement('div');
+  el.className = 'click-heart';
+  el.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+  el.style.left = (e.clientX - 10) + 'px';
+  el.style.top = (e.clientY - 10) + 'px';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1500);
+});
+
+// ── MUSIC ──
+const music = document.getElementById('bg-music');
+let playing = false;
+function toggleMusic() {
+  const btn = document.getElementById('music-btn');
+  if (playing) { music.pause(); btn.textContent = '🎵'; playing = false; }
+  else { music.play().catch(()=>{}); btn.textContent = '🔇'; playing = true; }
+}
+
+// ── PARTICLES CANVAS ──
+const canvas = document.getElementById('particles-canvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+function Particle() {
+  this.reset = function() {
+    this.x = Math.random() * canvas.width;
+    this.y = Math.random() * canvas.height + canvas.height;
+    this.size = Math.random() * 14 + 6;
+    this.speed = Math.random() * 0.5 + 0.2;
+    this.opacity = Math.random() * 0.4 + 0.1;
+    this.drift = (Math.random() - 0.5) * 0.4;
+    this.char = Math.random() < 0.6 ? '♡' : (Math.random() < 0.5 ? '✦' : '·');
+  };
+  this.reset();
+  this.y = Math.random() * canvas.height;
+}
+
+for (let i = 0; i < 50; i++) particles.push(new Particle());
+
+function drawParticles() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  particles.forEach(p => {
+    ctx.globalAlpha = p.opacity;
+    ctx.fillStyle = p.char === '♡' ? '#f4a8c0' : (p.char === '✦' ? '#f5d98b' : '#ffffff');
+    ctx.font = p.size + 'px serif';
+    ctx.fillText(p.char, p.x, p.y);
+    p.y -= p.speed;
+    p.x += p.drift;
+    if (p.y + p.size < 0) p.reset();
+  });
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(drawParticles);
+}
+drawParticles();
+
+// ── SCROLL REVEAL ──
+const revealEls = document.querySelectorAll('.reveal, .tl-item, .special-card, .reason-item');
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach((entry, i) => {
+    if (entry.isIntersecting) {
+      setTimeout(() => entry.target.classList.add('visible'), entry.target.dataset.delay || 0);
+    }
+  });
+}, { threshold: 0.15 });
+
+revealEls.forEach((el, i) => {
+  if (el.classList.contains('special-card') || el.classList.contains('reason-item') || el.classList.contains('tl-item')) {
+    el.dataset.delay = (i % 6) * 80;
+  }
+  observer.observe(el);
+});
+
+// ── LETTER ──
+let letterOpen = false;
+function openLetter() {
+  if (letterOpen) return;
+  letterOpen = true;
+  document.getElementById('letter-body').classList.add('open');
+  document.getElementById('open-hint').style.display = 'none';
+  if (playing) { music.volume = 0.8; }
+}
+
+// ── EASTER EGG ──
+let easterShown = false;
+function revealEaster() {
+  if (easterShown) return;
+  easterShown = true;
+  document.getElementById('easter-egg').style.display = 'block';
+  for(let i = 0; i < 12; i++) {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'click-heart';
+      el.textContent = '💖';
+      el.style.left = (window.innerWidth/2 + (Math.random()-0.5)*200) + 'px';
+      el.style.top = (window.innerHeight*0.8 + (Math.random()-0.5)*100) + 'px';
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1500);
+    }, i * 100);
+  }
+}
+</script>
+</body>
+</html>
